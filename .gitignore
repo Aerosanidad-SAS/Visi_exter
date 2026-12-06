@@ -16,3 +16,5 @@ supabase/.temp/
 node_modules/
 .DS_Store
 Thumbs.db
+
+supabase/usuarios_panel.local.sql
