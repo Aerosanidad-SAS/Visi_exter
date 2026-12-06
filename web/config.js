@@ -18,7 +18,7 @@ window.CONFIG = {
   SUPABASE_ANON_KEY: "sb_publishable_ve75gQ8m0idwu_beFerhag_1TnEscT5",
 
   // --- Captcha (Cloudflare Turnstile, gratis). Vacío = desactivado ---
-  TURNSTILE_SITEKEY: "",
+  TURNSTILE_SITEKEY: "0x4AAAAAAGiVYEfvYAak8oDs",
 
   // --- Listas (ajustar a la empresa) ---
   TIPOS_DOCUMENTO: ["CC", "CE", "PA", "PPT", "TI"],
