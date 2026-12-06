@@ -31,7 +31,7 @@ window.CONFIG = {
 
   // --- Listas (ajustar a la empresa) ---
   TIPOS_DOCUMENTO: ["CC", "CE", "PA", "PPT", "TI"],
-  AREAS: ["Gerencia", "Administrativa", "Operaciones", "Sistemas", "SST", "Otra"],
+  AREAS: ["Gerencia", "Administrativa", "Operaciones", "Sistemas", "SST", "Sanidad", "Otra"],
   MOTIVOS: ["Reunión", "Entrega / proveedor", "Cliente / usuario", "Contratista / trabajo", "Auditoría / inspección", "Otro"],
   // Solo los motivos de esta lista piden EPS y ARL (control de contratistas, SST)
   MOTIVOS_PIDEN_EPS_ARL: ["Contratista / trabajo"],
