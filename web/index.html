@@ -18,7 +18,7 @@
   .meta { color:#cfe0f7; font-size:.8rem; margin-top:4px; }
 
   /* Tarjeta del formulario, superpuesta al encabezado */
-  .card { margin:-40px 16px 0; background:var(--card); border-radius:16px; box-shadow:0 10px 30px rgba(13,71,161,.12); border:1px solid var(--line); padding:24px; }
+  .card { position:relative; margin:-40px 16px 0; background:var(--card); border-radius:16px; box-shadow:0 10px 30px rgba(13,71,161,.12); border:1px solid var(--line); padding:24px; }
   .hidden { display:none !important; }
   .banner { background:var(--warn-bg); color:var(--warn-ink); border:1px solid #f1d88a; border-radius:10px; padding:10px 14px; font-size:.86rem; margin:16px 16px 0; }
   .banner:not(.hidden) + .card, .banner:not(.hidden) + .ok { margin-top:16px; }
@@ -56,7 +56,7 @@
 
   .error { color:var(--err); font-size:.92rem; margin-top:12px; min-height:1.3em; text-align:center; }
 
-  .ok { margin:-40px 16px 0; background:var(--card); border-radius:16px; border:1px solid var(--line); padding:40px 24px; text-align:center; box-shadow:0 10px 30px rgba(13,71,161,.12); }
+  .ok { position:relative; margin:-40px 16px 0; background:var(--card); border-radius:16px; border:1px solid var(--line); padding:40px 24px; text-align:center; box-shadow:0 10px 30px rgba(13,71,161,.12); }
   .ok .tick { width:56px; height:56px; margin:0 auto 14px; border-radius:50%; background:#e3efff; color:var(--blue); display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:700; }
   .ok h1 { font-size:1.3rem; color:var(--blue-ink); margin:0 0 6px; }
   .ok p { margin:6px 0; color:var(--ink); }
@@ -65,9 +65,50 @@
     .brand { padding:22px 18px 56px; }
     .brand img { height:44px; }
     .brand h1 { font-size:1.15rem; }
-    .card, .ok { margin:-36px 12px 0; padding:18px; }
+    .card, .ok { margin:-36px 16px 0; padding:18px; }
     .row, .row.two { grid-template-columns:1fr; gap:0; }
     canvas { height:160px; }
+  }
+  /* ===== Animaciones de bienvenida ===== */
+  @keyframes letra { from { opacity:0; transform:translateY(70%); filter:blur(4px); } to { opacity:1; transform:none; filter:none; } }
+  @keyframes subir { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
+  @keyframes brillo { 0% { background-position:0% 50%; } 100% { background-position:200% 50%; } }
+  .ch { display:inline-block; animation:letra .75s cubic-bezier(.22,1,.36,1) both; }
+  .brand h1 { min-height:1.3em; }
+  .welcome { color:#e6f0fc; font-size:.98rem; margin:8px 0 0; animation:subir .7s .9s cubic-bezier(.22,1,.36,1) both; }
+  .brand { position:relative; overflow:hidden; margin:0 16px; border-radius:16px; }
+  .brand-inner { max-width:none; margin:0; }
+  .brand::after { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(110deg, transparent 35%, rgba(255,255,255,.14) 50%, transparent 65%); background-size:250% 100%; animation:brillo 4.5s 1s linear infinite; }
+  form.card > * { animation:subir .6s cubic-bezier(.22,1,.36,1) backwards; animation-delay:var(--d,0ms); }
+  .primary { transition:background-color .15s, transform .12s, box-shadow .15s; }
+  .primary:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 8px 20px rgba(21,101,192,.32); }
+  .primary:active:not(:disabled) { transform:translateY(1px); }
+  .sig-wrap { transition:border-color .2s, box-shadow .2s; }
+  .sig-wrap:focus-within, .sig-wrap:hover { border-color:var(--blue); box-shadow:0 0 0 3px rgba(21,101,192,.12); }
+
+  /* Pantalla de éxito: check que se dibuja */
+  .ok .tick { background:transparent; width:72px; height:72px; }
+  .ok .tick svg { width:72px; height:72px; overflow:visible; }
+  .ok .tick .c { fill:#e3efff; transform-origin:center; animation:pop .5s cubic-bezier(.22,1,.36,1) both; }
+  .ok .tick .p { fill:none; stroke:var(--blue); stroke-width:4.5; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:44; stroke-dashoffset:0; animation:dibuja .6s .25s ease-out backwards; }
+  .ok h1, .ok p { animation:subir .6s .5s cubic-bezier(.22,1,.36,1) both; }
+  @keyframes dibuja { from { stroke-dashoffset:44; } to { stroke-dashoffset:0; } }
+  @keyframes pop { from { transform:scale(.6); opacity:0; } to { transform:scale(1); opacity:1; } }
+
+  /* Escritorio: dos columnas, panel de bienvenida a la izquierda */
+  @media (min-width:900px) {
+    main { max-width:1040px; display:grid; grid-template-columns:minmax(280px,360px) minmax(0,1fr); column-gap:48px; align-items:start; padding:56px 32px 48px; }
+    .brand { grid-column:1; grid-row:1 / span 2; margin:0; border-radius:20px; padding:40px 32px; position:sticky; top:24px; }
+    .brand-inner { flex-direction:column; align-items:flex-start; gap:22px; margin:0; max-width:none; }
+    .brand img { height:60px; }
+    .brand h1 { font-size:1.75rem; }
+    .banner { grid-column:2; grid-row:1; margin:0 0 16px; }
+    .card, .ok { grid-column:2; grid-row:2; margin:0; padding:32px 36px; }
+    .banner:not(.hidden) + .card, .banner:not(.hidden) + .ok { margin-top:0; }
+    .ok { padding:48px 36px; }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    *, *::before, *::after { animation:none !important; transition:none !important; }
   }
 </style>
 </head>
@@ -78,6 +119,7 @@
       <img src="assets/logo.png" alt="Aerosanidad SAS">
       <div>
         <h1>Registro de ingreso de visitantes</h1>
+        <p class="welcome">Bienvenido. Regístrese para ingresar; toma menos de un minuto.</p>
         <div class="meta" id="meta"></div>
       </div>
     </div>
@@ -134,7 +176,7 @@
   </form>
 
   <div class="ok hidden" id="ok">
-    <div class="tick" aria-hidden="true">✓</div>
+    <div class="tick" aria-hidden="true"><svg viewBox="0 0 72 72"><circle class="c" cx="36" cy="36" r="34"/><path class="p" d="M22 37 l9 9 l19 -20"/></svg></div>
     <h1>Ingreso registrado</h1>
     <p>Gracias. Preséntese en recepción.</p>
     <p class="meta" id="okid"></p>
@@ -220,6 +262,22 @@ $("f").addEventListener("submit", async ev => {
     if (tsWidget !== null && window.turnstile) { turnstile.reset(tsWidget); tsToken = ""; }
   }
 });
+// --- Animaciones de entrada (respetan "reducir movimiento" por CSS) ---
+(function () {
+  const h = document.querySelector(".brand h1");
+  if (h) {
+    // Cada palabra va en un bloque nowrap: así el navegador no corta una palabra a mitad
+    const t = h.textContent; h.setAttribute("aria-label", t); h.textContent = "";
+    let n = 0;
+    t.split(" ").forEach((w, wi, arr) => {
+      const pal = document.createElement("span"); pal.style.whiteSpace = "nowrap"; pal.setAttribute("aria-hidden", "true");
+      [...w].forEach(ch => { const s = document.createElement("span"); s.className = "ch"; s.style.animationDelay = (n++ * 32) + "ms"; s.textContent = ch; pal.appendChild(s); });
+      h.appendChild(pal);
+      if (wi < arr.length - 1) h.appendChild(document.createTextNode(" "));
+    });
+  }
+  document.querySelectorAll("form.card > :not(#epsarl)").forEach((el, i) => el.style.setProperty("--d", (250 + i * 55) + "ms"));
+})();
 </script>
 </body>
 </html>
