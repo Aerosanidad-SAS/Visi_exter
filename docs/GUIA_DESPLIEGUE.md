@@ -11,7 +11,7 @@ Todo es gratis. Tiempo estimado: medio día. Orden recomendado. Los pasos de pro
 2. SQL Editor → pegar y ejecutar `supabase/schema.sql`.
 3. Cargar quién puede entrar al panel (correos de la empresa):
    ```sql
-   insert into public.usuarios_panel values ('oculto2@ejemplo.com','vigilancia'), ('oculto1@ejemplo.com','sst');
+   insert into public.usuarios_panel values ('vigilante@ejemplo.com','vigilancia'), ('sst@ejemplo.com','sst');
    ```
 4. Auth → desactivar "Allow new users to sign up" (solo entran cuentas ya autorizadas por Entra + `usuarios_panel`).
 5. Desplegar funciones:

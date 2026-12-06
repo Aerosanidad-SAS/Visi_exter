@@ -72,7 +72,7 @@ revoke all on public.intentos from anon, authenticated;
 create index if not exists intentos_idx on public.intentos (ip, creado_en desc);
 
 -- Alta de usuarios del panel (EJEMPLO, cambiar correos):
--- insert into public.usuarios_panel values ('oculto2@ejemplo.com','vigilancia');
+-- insert into public.usuarios_panel values ('vigilante@ejemplo.com','vigilancia');
 
 -- RETENCIÓN: el plazo lo define Jurídico (ver docs/PENDIENTES.md). Cuando se defina, programar
 -- el borrado de filas vencidas Y de los archivos del bucket (borrar archivos vía API de Storage).
