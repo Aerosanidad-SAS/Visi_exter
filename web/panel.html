@@ -5,29 +5,56 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Panel de vigilancia</title>
 <style>
-  :root { --bg:#f4f6f8; --card:#fff; --ink:#1d2730; --muted:#5b6770; --line:#d5dbe0; --accent:#1ab3b8; --accent-ink:#06383a; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#12171b; --card:#1b2228; --ink:#e8edf0; --muted:#9aa7b0; --line:#33404a; --accent:#2cc7cc; --accent-ink:#04292b; } }
-  * { box-sizing:border-box; } body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.4 system-ui,sans-serif; }
-  main { max-width:1000px; margin:0 auto; padding:16px; }
-  header { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
-  h1 { font-size:1.15rem; margin:0; } .muted { color:var(--muted); font-size:.85rem; }
-  button, input { font:inherit; border-radius:8px; border:1px solid var(--line); padding:8px 12px; background:transparent; color:inherit; }
-  button { cursor:pointer; } .primary { background:var(--accent); color:var(--accent-ink); border:0; font-weight:700; }
-  .tbl { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:12px; }
-  table { border-collapse:collapse; width:100%; min-width:760px; } th, td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle; }
-  th { font-size:.78rem; text-transform:uppercase; color:var(--muted); }
-  td input { width:90px; padding:5px 8px; } .hidden { display:none; } .in { color:#0a7d33; font-weight:600; }
-  dialog { border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); } dialog img { max-width:min(90vw,560px); background:#fff; border-radius:6px; }
+  /* Tema claro por defecto; oscuro con prefers-color-scheme o con el botón "Tema" (data-theme en <html>). */
+  :root { color-scheme:light; --bg:#f4f6f8; --card:#ffffff; --card-2:#eef3f6; --ink:#1d2730; --muted:#4e5b65; --line:#d5dbe0; --ctl:#76838e; --accent:#1ab3b8; --accent-hover:#15a0a5; --accent-ink:#06383a; --brand:#0b4f8a; --focus:#0b4f8a; --row-alt:#f7f9fb; --row-hover:#e4f5f6; --ok:#0a7d33; --note-bg:#e6f1fa; --backdrop:rgba(15,23,28,.55); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme:dark; --bg:#0f1417; --card:#172027; --card-2:#1e2930; --ink:#e8edf0; --muted:#a9b6bf; --line:#2f3d46; --ctl:#6b7a85; --accent:#2cc7cc; --accent-hover:#52d6da; --accent-ink:#04292b; --brand:#8fc9f5; --focus:#8fd3ff; --row-alt:#1a2329; --row-hover:#1d3a40; --ok:#6ee39a; --note-bg:#16303a; --backdrop:rgba(0,0,0,.7); } }
+  :root[data-theme="dark"] { color-scheme:dark; --bg:#0f1417; --card:#172027; --card-2:#1e2930; --ink:#e8edf0; --muted:#a9b6bf; --line:#2f3d46; --ctl:#6b7a85; --accent:#2cc7cc; --accent-hover:#52d6da; --accent-ink:#04292b; --brand:#8fc9f5; --focus:#8fd3ff; --row-alt:#1a2329; --row-hover:#1d3a40; --ok:#6ee39a; --note-bg:#16303a; --backdrop:rgba(0,0,0,.7); }
+  *, *::before, *::after { box-sizing:border-box; } [hidden] { display:none !important; }
+  html { background:var(--bg); }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; -webkit-font-smoothing:antialiased; }
+  main { max-width:1100px; margin:0 auto; padding:20px 16px 32px; }
+  header { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:16px; padding-bottom:14px; border-bottom:1px solid var(--line); }
+  h1 { font-size:1.3rem; line-height:1.25; margin:0; color:var(--brand); font-weight:700; }
+  .muted { color:var(--muted); font-size:.875rem; } #who { margin-top:2px; word-break:break-all; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  button, input { font:inherit; border-radius:8px; border:1px solid var(--ctl); padding:8px 14px; min-height:38px; background:var(--card); color:var(--ink); }
+  button { cursor:pointer; font-weight:600; } button:hover { background:var(--card-2); }
+  button:disabled { opacity:.6; cursor:not-allowed; }
+  .primary, .primary:hover { background:var(--accent); color:var(--accent-ink); border:1px solid transparent; font-weight:700; box-shadow:0 1px 2px rgba(0,0,0,.18); }
+  .primary:hover { background:var(--accent-hover); }
+  :focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
+  input:focus-visible { border-color:var(--focus); }
+  #tools { display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 14px; margin:0 0 12px; }
+  #tools input { min-width:150px; }
+  #msg:not(:empty) { margin:0 0 12px; padding:10px 14px; border-radius:8px; background:var(--note-bg); border-left:4px solid var(--brand); color:var(--ink); font-weight:500; }
+  .tbl { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.08); -webkit-overflow-scrolling:touch; }
+  table { border-collapse:collapse; width:100%; min-width:820px; }
+  th, td { padding:10px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle; }
+  thead th { background:var(--card-2); font-size:.75rem; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); font-weight:700; white-space:nowrap; }
+  tbody tr:nth-child(even) td { background:var(--row-alt); }
+  tbody tr:hover td { background:var(--row-hover); }
+  tbody tr:last-child td { border-bottom:0; }
+  td input { width:110px; min-height:34px; padding:6px 8px; background:var(--bg); }
+  td button { white-space:nowrap; }
+  td .primary { padding:8px 16px; min-height:36px; }
+  .in { color:var(--ok); font-weight:600; white-space:nowrap; }
+  .hidden { display:none; }
+  dialog { border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); padding:16px; max-width:calc(100vw - 32px); }
+  dialog::backdrop { background:var(--backdrop); }
+  dialog img { display:block; width:100%; max-width:min(90vw,560px); height:auto; background:#fff; border:1px solid var(--line); border-radius:6px; }
+  dialog p { margin:12px 0 0; text-align:right; }
+  @media (prefers-reduced-motion: no-preference) { button, input { transition:background-color .15s, border-color .15s; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; } }
 </style>
 </head>
 <body>
 <main>
   <header>
     <div><h1>Panel de vigilancia · Visitantes</h1><div class="muted" id="who"></div></div>
-    <div><button id="login" class="primary hidden">Entrar con cuenta Microsoft</button> <button id="logout" class="hidden">Salir</button> <button id="refresh" class="hidden">Actualizar</button></div>
+    <div class="actions"><button id="theme" type="button" aria-label="Cambiar tema">Tema</button> <button id="login" class="primary hidden">Entrar con cuenta Microsoft</button> <button id="logout" class="hidden">Salir</button> <button id="refresh" class="hidden">Actualizar</button></div>
   </header>
   <p class="muted" id="tools" hidden>Exportar a CSV (Excel): <input type="date" id="d1" aria-label="Desde"> a <input type="date" id="d2" aria-label="Hasta"> <button id="csv">Descargar CSV</button></p>
-  <p class="muted" id="msg"></p>
+  <p class="muted" id="msg" role="status" aria-live="polite"></p>
   <div class="tbl hidden" id="box"><table><thead><tr><th>Ingreso</th><th>Visitante</th><th>Documento</th><th>Visita a</th><th>Motivo</th><th>Carné</th><th>Firma</th><th>Salida</th></tr></thead><tbody id="rows"></tbody></table></div>
   <dialog id="dlg"><img id="img" alt="Firma"><p><button onclick="dlg.close()">Cerrar</button></p></dialog>
 </main>
@@ -96,6 +123,25 @@ else {
   $("rows").addEventListener("change", async e => { const id = e.target.dataset.carne; if (id) { const { error } = await sb.from("visitas").update({ carne: e.target.value.trim() || null }).eq("id", id); if (error) alert("No se pudo guardar el carné"); } });
   sb.auth.onAuthStateChange(() => load()); load();
 }
+</script>
+<script>
+// Tema: por defecto sigue al sistema; el botón "Tema" fija claro u oscuro y lo guarda en localStorage.
+(function () {
+  var root = document.documentElement, btn = document.getElementById("theme"), mq = window.matchMedia("(prefers-color-scheme: dark)");
+  var KEY = "panel-tema", saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  function isDark() { return root.hasAttribute("data-theme") ? root.getAttribute("data-theme") === "dark" : mq.matches; }
+  function label() { btn.textContent = "Tema: " + (isDark() ? "oscuro" : "claro"); btn.title = "Cambiar a modo " + (isDark() ? "claro" : "oscuro"); }
+  if (saved === "light" || saved === "dark") root.setAttribute("data-theme", saved);
+  label();
+  btn.addEventListener("click", function () {
+    var t = isDark() ? "light" : "dark";
+    root.setAttribute("data-theme", t);
+    try { localStorage.setItem(KEY, t); } catch (e) {}
+    label();
+  });
+  if (mq.addEventListener) mq.addEventListener("change", function () { if (!root.hasAttribute("data-theme")) label(); });
+})();
 </script>
 </body>
 </html>
