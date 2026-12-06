@@ -12,10 +12,10 @@ window.CONFIG = {
 
   // --- Backend (Supabase). Se llenan al crear el proyecto ---
   // URL de la Edge Function pública "registrar"
-  REGISTRAR_URL: "",               // ej. https://xxxx.supabase.co/functions/v1/registrar
+  REGISTRAR_URL: "https://dunndzebmaodoremater.supabase.co/functions/v1/registrar",
   // Solo para el panel de vigilancia (la clave "anon" es pública por diseño; la seguridad la da RLS)
-  SUPABASE_URL: "",
-  SUPABASE_ANON_KEY: "",
+  SUPABASE_URL: "https://dunndzebmaodoremater.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_ve75gQ8m0idwu_beFerhag_1TnEscT5",
 
   // --- Captcha (Cloudflare Turnstile, gratis). Vacío = desactivado ---
   TURNSTILE_SITEKEY: "",
