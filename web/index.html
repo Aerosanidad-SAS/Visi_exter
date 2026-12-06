@@ -253,9 +253,11 @@ $("f").addEventListener("submit", async ev => {
   const v = id => $(id).value.trim();
   if (!C.REGISTRAR_URL) return $("err").textContent = "El sistema aún no está configurado (falta REGISTRAR_URL).";
   if (!SEDE_NOMBRE) return $("err").textContent = "Escanee el código QR de su sede.";
-  for (const [id, n] of [["nombres","nombres"],["tipo_doc","tipo de documento"],["documento","documento"],["area","área"],["persona","persona visitada"],["motivo","motivo"]])
+  for (const [id, n] of [["nombres","nombres"],["tipo_doc","tipo de documento"],["documento","documento"]])
     if (!v(id)) return $("err").textContent = `Falta: ${n}.`;
   if (!/^[A-Za-z0-9]{5,20}$/.test(v("documento"))) return $("err").textContent = "Documento inválido (5 a 20 letras o números, sin puntos).";
+  for (const [id, n] of [["area","área"],["persona","persona visitada"],["motivo","motivo"]])
+    if (!v(id)) return $("err").textContent = `Falta: ${n}.`;
   if (strokes < 5) return $("err").textContent = "Por favor firme en el recuadro.";
   if (!$("acepta_datos").checked || !$("acepta_firma").checked) return $("err").textContent = "Debe aceptar la autorización de datos y la firma.";
   if (C.TURNSTILE_SITEKEY && !tsToken) return $("err").textContent = "Complete la verificación.";
