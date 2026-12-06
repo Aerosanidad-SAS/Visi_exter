@@ -51,6 +51,7 @@ Deno.serve(async (req) => {
     empresa: s(b.empresa, 120), area: s(b.area, 80), persona_visitada: s(b.persona_visitada, 120),
     motivo: s(b.motivo, 80), eps: s(b.eps, 60), arl: s(b.arl, 60), observaciones: s(b.observaciones, 300),
     aviso_version: s(b.aviso_version, 40), formato_codigo: s(b.formato_codigo, 40), formato_version: s(b.formato_version, 20),
+    sede: s(b.sede, 40),
   };
   if (!["CC", "CE", "PA", "PPT", "TI"].includes(d.tipo_documento) || !/^[A-Za-z0-9]{5,20}$/.test(d.documento) ||
       d.nombres.length < 3 || !d.area || !d.persona_visitada || !d.motivo || !d.aviso_version) {
@@ -84,6 +85,13 @@ Deno.serve(async (req) => {
   }
 
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+
+  // La sede la decide el QR escaneado (no el visitante). Se valida contra la tabla "sedes" en el servidor.
+  {
+    const { data: sedeOk, error: errSede } = await sb.from("sedes").select("codigo").eq("codigo", d.sede).maybeSingle();
+    if (errSede) return json({ error: "Servicio no disponible, intente de nuevo en unos minutos" }, 503);
+    if (!sedeOk) return json({ error: "Sede no válida. Escanee el código QR de su sede." }, 400);
+  }
 
   // Límite de peticiones: máx. 30 por IP cada 10 minutos (alto a propósito: los visitantes
   // que usan el wifi de la empresa comparten una misma IP pública).

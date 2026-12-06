@@ -13,12 +13,21 @@ window.CONFIG = {
   // --- Backend (Supabase). Se llenan al crear el proyecto ---
   // URL de la Edge Function pública "registrar"
   REGISTRAR_URL: "https://dunndzebmaodoremater.supabase.co/functions/v1/registrar",
+  // Edge Function pública "salida" (página salida.html)
+  SALIDA_URL: "https://dunndzebmaodoremater.supabase.co/functions/v1/salida",
   // Solo para el panel de vigilancia (la clave "anon" es pública por diseño; la seguridad la da RLS)
   SUPABASE_URL: "https://dunndzebmaodoremater.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_ve75gQ8m0idwu_beFerhag_1TnEscT5",
 
   // --- Captcha (Cloudflare Turnstile, gratis). Vacío = desactivado ---
   TURNSTILE_SITEKEY: "0x4AAAAAAGiVYEfvYAak8oDs",
+
+  // --- Sedes: cada QR lleva ?sede=<codigo>. Debe coincidir con la tabla "sedes" de Supabase ---
+  SEDES: {
+    corozal: "Corozal", medellin: "Medellín", barrancabermeja: "Barrancabermeja", barranquilla: "Barranquilla",
+    bucaramanga: "Bucaramanga", cali: "Cali", carepa: "Carepa", cartagena: "Cartagena", cucuta: "Cúcuta",
+    monteria: "Montería", quibdo: "Quibdó", riohacha: "Riohacha", rionegro: "Rionegro", santamarta: "Santa Marta", valledupar: "Valledupar",
+  },
 
   // --- Listas (ajustar a la empresa) ---
   TIPOS_DOCUMENTO: ["CC", "CE", "PA", "PPT", "TI"],

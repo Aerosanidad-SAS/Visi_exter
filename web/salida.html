@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Registro de salida</title>
+<style>
+  :root { --azul:#0b4f8a; --azul2:#1a6fb5; --fondo:#f2f6fb; --texto:#14283d; --muy:#5a6b7d; --ok:#0a7d33; --err:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--fondo); color:var(--texto); }
+  header { background:var(--azul); color:#fff; padding:18px 20px; }
+  header h1 { margin:0; font-size:1.2rem; }
+  header .sede { margin-top:4px; opacity:.9; font-size:.9rem; }
+  main { max-width:460px; margin:24px auto; padding:0 16px; }
+  .card { background:#fff; border:1px solid #d6e2ef; border-radius:14px; padding:22px; box-shadow:0 2px 10px rgba(11,79,138,.06); }
+  label { display:block; font-weight:600; margin-bottom:6px; }
+  input { width:100%; font:inherit; padding:12px 14px; border:1px solid #b9cbe0; border-radius:10px; }
+  input:focus { outline:2px solid var(--azul2); border-color:var(--azul2); }
+  button { width:100%; margin-top:16px; font:inherit; font-weight:700; padding:13px; border:0; border-radius:10px; background:var(--azul); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.6; cursor:default; }
+  .msg { margin-top:14px; font-size:.95rem; min-height:1.3em; }
+  .err { color:var(--err); } .good { color:var(--ok); font-weight:600; }
+  .hidden { display:none; }
+  .hint { color:var(--muy); font-size:.88rem; margin:0 0 14px; }
+  @media (prefers-reduced-motion: no-preference) { .card { animation: sube .45s ease both; } @keyframes sube { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Registro de salida</h1>
+  <div class="sede" id="sede"></div>
+</header>
+<main>
+  <section class="card" id="card">
+    <p class="hint">Escriba su número de documento para registrar la hora de su salida. La hora la registra el sistema automáticamente.</p>
+    <form id="f" novalidate>
+      <label for="doc">Número de documento</label>
+      <input id="doc" name="documento" inputmode="text" autocomplete="off" maxlength="20" required>
+      <button id="send" type="submit">Registrar salida</button>
+      <div class="msg" id="msg" role="status" aria-live="polite"></div>
+    </form>
+  </section>
+</main>
+<script src="config.js"></script>
+<script>
+const C = window.CONFIG, $ = id => document.getElementById(id);
+const SEDE = new URLSearchParams(location.search).get("sede") || "";
+const SEDE_NOMBRE = Object.prototype.hasOwnProperty.call(C.SEDES, SEDE) ? C.SEDES[SEDE] : "";
+if (SEDE_NOMBRE) {
+  $("sede").textContent = "Sede " + SEDE_NOMBRE;
+} else {
+  $("f").classList.add("hidden");
+  $("msg").className = "msg err";
+  $("msg").textContent = "Este enlace no es válido. Escanee el código QR de salida de su sede.";
+}
+$("f").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const doc = $("doc").value.trim();
+  if (!/^[A-Za-z0-9]{5,20}$/.test(doc)) { $("msg").className = "msg err"; $("msg").textContent = "Documento inválido (5 a 20 letras o números, sin puntos)."; return; }
+  $("send").disabled = true; $("msg").className = "msg"; $("msg").textContent = "Registrando…";
+  try {
+    const r = await fetch(C.SALIDA_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sede: SEDE, documento: doc }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "No se pudo registrar la salida. Intente de nuevo o avise en recepción.");
+    $("msg").className = "msg good"; $("msg").textContent = "Salida registrada. ¡Hasta pronto!";
+    $("doc").value = "";
+  } catch (e) {
+    $("msg").className = "msg err"; $("msg").textContent = e.message;
+  } finally { $("send").disabled = false; }
+});
+</script>
+</body>
+</html>
