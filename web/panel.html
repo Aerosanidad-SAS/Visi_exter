@@ -31,7 +31,8 @@
   <div class="tbl hidden" id="box"><table><thead><tr><th>Ingreso</th><th>Visitante</th><th>Documento</th><th>Visita a</th><th>Motivo</th><th>Carné</th><th>Firma</th><th>Salida</th></tr></thead><tbody id="rows"></tbody></table></div>
   <dialog id="dlg"><img id="img" alt="Firma"><p><button onclick="dlg.close()">Cerrar</button></p></dialog>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<!-- SRI: sha384 de supabase-js@2.45.4 (dist/umd/supabase.min.js). Si se cambia la versión, recalcular: curl -fsSL URL | openssl dgst -sha384 -binary | openssl base64 -A -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
 <script src="config.js"></script>
 <script>
 const C = window.CONFIG, $ = id => document.getElementById(id), dlg = $("dlg");
@@ -81,7 +82,13 @@ else {
   };
   $("rows").addEventListener("click", async e => {
     const f = e.target.dataset.firma, s = e.target.dataset.salida;
+    // TODO(auditoria): registrar quién abre cada firma. NO escribir en la tabla auditoria_firmas desde aquí (el cliente no debe poder escribirla).
+    // La escritura debe hacerla una función SECURITY DEFINER (que tome el usuario de auth.jwt(), no del cliente) o una Edge Function que
+    // también emita la URL firmada. Ver supabase/salida_servidor.sql (tabla auditoria_firmas). Cuando exista, llamar aquí antes de createSignedUrl.
     if (f) { const { data } = await sb.storage.from("firmas").createSignedUrl(f, 60); if (data) { $("img").src = data.signedUrl; dlg.showModal(); } }
+    // La hora de salida debe fijarla el servidor. Aquí se sigue enviando new Date() (compatible), pero con el trigger de
+    // supabase/salida_servidor.sql instalado la base la sobrescribe con now() y también fija salida_registrada_por desde el JWT.
+    // Cuando el trigger esté verificado en producción, se puede quitar hora_salida/salida_registrada_por del update (enviar solo un valor marcador).
     if (s) { const { data: { user } } = await sb.auth.getUser(); const { error } = await sb.from("visitas").update({ hora_salida: new Date().toISOString(), salida_registrada_por: user.email }).eq("id", s); if (error) alert("No se pudo marcar la salida"); load(); }
   });
   $("rows").addEventListener("change", async e => { const id = e.target.dataset.carne; if (id) { const { error } = await sb.from("visitas").update({ carne: e.target.value.trim() || null }).eq("id", id); if (error) alert("No se pudo guardar el carné"); } });
