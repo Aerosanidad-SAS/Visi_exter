@@ -69,6 +69,9 @@ create policy firmas_panel_select on storage.objects for select to authenticated
 create table if not exists public.intentos (ip text, creado_en timestamptz default now());
 alter table public.intentos enable row level security;
 revoke all on public.intentos from anon, authenticated;
+-- Permisos del servicio que usa la Edge Function "registrar" (faltaban en la primera versión)
+grant select, insert, update, delete on public.visitas to service_role;
+grant select, insert, delete on public.intentos to service_role;
 create index if not exists intentos_idx on public.intentos (ip, creado_en desc);
 
 -- Alta de usuarios del panel (EJEMPLO, cambiar correos):

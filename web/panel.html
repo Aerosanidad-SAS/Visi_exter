@@ -41,10 +41,13 @@ else {
   const sb = supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY);
   const fmt = t => t ? new Date(t).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" }) : "";
   async function load() {
-    const { data: { session } } = await sb.auth.getSession();
+    // Si leer la sesión guardada se queda colgada, se limpia y se pide entrar de nuevo (evita la pantalla en blanco).
+    const res = await Promise.race([sb.auth.getSession(), new Promise(r => setTimeout(() => r("timeout"), 6000))]).catch(() => null);
+    if (res === "timeout") { Object.keys(localStorage).filter(k => k.startsWith("sb-")).forEach(k => localStorage.removeItem(k)); $("msg").textContent = "La sesión guardada no respondió y se limpió. Pulse 'Entrar con cuenta Microsoft'."; }
+    const session = res && res !== "timeout" && res.data ? res.data.session : null;
     $("login").classList.toggle("hidden", !!session); $("logout").classList.toggle("hidden", !session); $("refresh").classList.toggle("hidden", !session);
     $("who").textContent = session ? session.user.email : ""; $("tools").hidden = !session;
-    if (!session) { $("box").classList.add("hidden"); $("msg").textContent = "Inicie sesión con su cuenta de la empresa."; return; }
+    if (!session) { $("box").classList.add("hidden"); if (res !== "timeout") $("msg").textContent = "Inicie sesión con su cuenta de la empresa."; return; }
     const desde = new Date(Date.now() - 36 * 3600e3).toISOString();
     const { data, error } = await sb.from("visitas").select("id,creado_en,nombres,tipo_documento,documento,persona_visitada,area,motivo,carne,hora_salida,firma_path").gte("creado_en", desde).order("creado_en", { ascending: false });
     if (error) { $("msg").textContent = "Sin acceso: su correo no está autorizado en el panel."; $("box").classList.add("hidden"); return; }

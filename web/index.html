@@ -139,10 +139,10 @@ function firmaPng() { // PNG con fondo blanco, ancho fijo 600px
 }
 
 // --- Captcha opcional ---
-let tsToken = "";
+let tsToken = "", tsWidget = null;
 if (C.TURNSTILE_SITEKEY) {
   const s = document.createElement("script"); s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"; s.async = true;
-  s.onload = () => turnstile.render("#turnstile", { sitekey: C.TURNSTILE_SITEKEY, callback: t => tsToken = t });
+  s.onload = () => { tsWidget = turnstile.render("#turnstile", { sitekey: C.TURNSTILE_SITEKEY, callback: t => tsToken = t, "expired-callback": () => tsToken = "", "error-callback": () => tsToken = "" }); };
   document.head.appendChild(s);
 }
 
@@ -172,6 +172,10 @@ $("f").addEventListener("submit", async ev => {
     if (!r.ok) throw new Error(j.error || "No se pudo registrar. Intente de nuevo o avise en recepción.");
     $("f").classList.add("hidden"); $("ok").classList.remove("hidden"); $("okid").textContent = "Radicado: " + String(j.id || "").slice(0, 8).toUpperCase();
   } catch (e) { $("err").textContent = e.message; $("send").disabled = false; }
+  finally {
+    // El token de Turnstile es de un solo uso: se reinicia tras cada intento para que el reintento no falle.
+    if (tsWidget !== null && window.turnstile) { turnstile.reset(tsWidget); tsToken = ""; }
+  }
 });
 </script>
 </body>
