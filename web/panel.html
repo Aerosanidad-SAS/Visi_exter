@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel de vigilancia</title>
+<style>
+  :root { --bg:#f4f6f8; --card:#fff; --ink:#1d2730; --muted:#5b6770; --line:#d5dbe0; --accent:#1ab3b8; --accent-ink:#06383a; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#12171b; --card:#1b2228; --ink:#e8edf0; --muted:#9aa7b0; --line:#33404a; --accent:#2cc7cc; --accent-ink:#04292b; } }
+  * { box-sizing:border-box; } body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.4 system-ui,sans-serif; }
+  main { max-width:1000px; margin:0 auto; padding:16px; }
+  header { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  h1 { font-size:1.15rem; margin:0; } .muted { color:var(--muted); font-size:.85rem; }
+  button, input { font:inherit; border-radius:8px; border:1px solid var(--line); padding:8px 12px; background:transparent; color:inherit; }
+  button { cursor:pointer; } .primary { background:var(--accent); color:var(--accent-ink); border:0; font-weight:700; }
+  .tbl { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:12px; }
+  table { border-collapse:collapse; width:100%; min-width:760px; } th, td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle; }
+  th { font-size:.78rem; text-transform:uppercase; color:var(--muted); }
+  td input { width:90px; padding:5px 8px; } .hidden { display:none; } .in { color:#0a7d33; font-weight:600; }
+  dialog { border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); } dialog img { max-width:min(90vw,560px); background:#fff; border-radius:6px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Panel de vigilancia · Visitantes</h1><div class="muted" id="who"></div></div>
+    <div><button id="login" class="primary hidden">Entrar con cuenta Microsoft</button> <button id="logout" class="hidden">Salir</button> <button id="refresh" class="hidden">Actualizar</button></div>
+  </header>
+  <p class="muted" id="tools" hidden>Exportar a CSV (Excel): <input type="date" id="d1" aria-label="Desde"> a <input type="date" id="d2" aria-label="Hasta"> <button id="csv">Descargar CSV</button></p>
+  <p class="muted" id="msg"></p>
+  <div class="tbl hidden" id="box"><table><thead><tr><th>Ingreso</th><th>Visitante</th><th>Documento</th><th>Visita a</th><th>Motivo</th><th>Carné</th><th>Firma</th><th>Salida</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <dialog id="dlg"><img id="img" alt="Firma"><p><button onclick="dlg.close()">Cerrar</button></p></dialog>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+const C = window.CONFIG, $ = id => document.getElementById(id), dlg = $("dlg");
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+if (!C.SUPABASE_URL || !C.SUPABASE_ANON_KEY) { $("msg").textContent = "Falta configurar SUPABASE_URL y SUPABASE_ANON_KEY en config.js."; }
+else {
+  const sb = supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY);
+  const fmt = t => t ? new Date(t).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" }) : "";
+  async function load() {
+    const { data: { session } } = await sb.auth.getSession();
+    $("login").classList.toggle("hidden", !!session); $("logout").classList.toggle("hidden", !session); $("refresh").classList.toggle("hidden", !session);
+    $("who").textContent = session ? session.user.email : ""; $("tools").hidden = !session;
+    if (!session) { $("box").classList.add("hidden"); $("msg").textContent = "Inicie sesión con su cuenta de la empresa."; return; }
+    const desde = new Date(Date.now() - 36 * 3600e3).toISOString();
+    const { data, error } = await sb.from("visitas").select("id,creado_en,nombres,tipo_documento,documento,persona_visitada,area,motivo,carne,hora_salida,firma_path").gte("creado_en", desde).order("creado_en", { ascending: false });
+    if (error) { $("msg").textContent = "Sin acceso: su correo no está autorizado en el panel."; $("box").classList.add("hidden"); return; }
+    $("msg").textContent = data.length ? "" : "Sin ingresos en las últimas 36 horas."; $("box").classList.remove("hidden");
+    $("rows").innerHTML = data.map(v => `<tr><td>${fmt(v.creado_en)}</td><td>${esc(v.nombres)}</td><td>${esc(v.tipo_documento)} ${esc(v.documento)}</td><td>${esc(v.persona_visitada)}<br><span class="muted">${esc(v.area)}</span></td><td>${esc(v.motivo)}</td>
+      <td><input value="${esc(v.carne)}" data-carne="${v.id}" placeholder="N°"></td><td><button data-firma="${esc(v.firma_path)}">Ver</button></td>
+      <td>${v.hora_salida ? `<span class="in">${fmt(v.hora_salida)}</span>` : `<button class="primary" data-salida="${v.id}">Marcar salida</button>`}</td></tr>`).join("");
+  }
+  $("login").onclick = () => sb.auth.signInWithOAuth({ provider: "azure", options: { scopes: "email", redirectTo: location.href } });
+  $("logout").onclick = async () => { await sb.auth.signOut(); load(); };
+  $("refresh").onclick = load;
+  // Exportar a CSV (auditorías / reemplazo del Excel). Neutraliza fórmulas (=,+,-,@) para evitar inyección en Excel.
+  const cell = v => { v = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+  const loc = t => t ? new Date(t).toLocaleString("sv-SE") : "";
+  $("csv").onclick = async () => {
+    if (!$("d1").value || !$("d2").value) return alert("Elija las fechas Desde y Hasta.");
+    const desde = new Date($("d1").value + "T00:00:00").toISOString(), hasta = new Date($("d2").value + "T23:59:59.999").toISOString();
+    if (desde > hasta) return alert("La fecha Desde es posterior a Hasta.");
+    const cols = ["creado_en","hora_salida","nombres","tipo_documento","documento","empresa","area","persona_visitada","motivo","eps","arl","carne","observaciones","salida_registrada_por","formato_codigo","formato_version","aviso_version","hash_registro"];
+    let all = [], from = 0;
+    for (;;) {
+      const { data, error } = await sb.from("visitas").select(cols.join(",")).gte("creado_en", desde).lte("creado_en", hasta).order("creado_en", { ascending: true }).range(from, from + 999);
+      if (error) return alert("No se pudo exportar: sin acceso o error de red.");
+      all = all.concat(data); if (data.length < 1000) break; from += 1000;
+    }
+    if (!all.length) return alert("No hay registros en ese rango.");
+    const head = ["FECHA Y HORA DE INGRESO","HORA DE SALIDA","NOMBRES Y APELLIDOS","TIPO DOC","DOCUMENTO","EMPRESA","AREA","PERSONA VISITADA","MOTIVO","EPS","ARL","CARNE","OBSERVACIONES","SALIDA REGISTRADA POR","CODIGO FORMATO","VERSION FORMATO","VERSION AVISO","HASH"];
+    const lines = [head.map(cell).join(";")].concat(all.map(r => cols.map(c => cell(c === "creado_en" || c === "hora_salida" ? loc(r[c]) : r[c])).join(";")));
+    const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `visitantes_${$("d1").value}_a_${$("d2").value}.csv`; a.click();
+  };
+  $("rows").addEventListener("click", async e => {
+    const f = e.target.dataset.firma, s = e.target.dataset.salida;
+    if (f) { const { data } = await sb.storage.from("firmas").createSignedUrl(f, 60); if (data) { $("img").src = data.signedUrl; dlg.showModal(); } }
+    if (s) { const { data: { user } } = await sb.auth.getUser(); const { error } = await sb.from("visitas").update({ hora_salida: new Date().toISOString(), salida_registrada_por: user.email }).eq("id", s); if (error) alert("No se pudo marcar la salida"); load(); }
+  });
+  $("rows").addEventListener("change", async e => { const id = e.target.dataset.carne; if (id) { const { error } = await sb.from("visitas").update({ carne: e.target.value.trim() || null }).eq("id", id); if (error) alert("No se pudo guardar el carné"); } });
+  sb.auth.onAuthStateChange(() => load()); load();
+}
+</script>
+</body>
+</html>

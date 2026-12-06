@@ -1,0 +1,18 @@
+# Datos personales y copias: NUNCA al repositorio
+respaldos/
+*.csv
+*.xlsx
+firmas/
+
+# Secretos y configuración local
+.env
+.env.*
+*.key
+*.pem
+.supabase/
+supabase/.temp/
+
+# Herramientas
+node_modules/
+.DS_Store
+Thumbs.db
