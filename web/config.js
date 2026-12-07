@@ -26,7 +26,7 @@ window.CONFIG = {
   SEDES: {
     corozal: "Corozal", medellin: "Medellín", barrancabermeja: "Barrancabermeja", barranquilla: "Barranquilla",
     bucaramanga: "Bucaramanga", cali: "Cali", carepa: "Carepa", cartagena: "Cartagena", cucuta: "Cúcuta",
-    monteria: "Montería", quibdo: "Quibdó", riohacha: "Riohacha", rionegro: "Rionegro", santamarta: "Santa Marta", valledupar: "Valledupar",
+    monteria: "Montería", quibdo: "Quibdó", riohacha: "Riohacha", rionegro: "Rionegro", santamarta: "Santa Marta", valledupar: "Valledupar", administrativa: "Administrativa",
   },
 
   // --- Listas (ajustar a la empresa) ---
