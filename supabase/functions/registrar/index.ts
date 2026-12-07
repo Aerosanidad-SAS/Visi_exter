@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
     aviso_version: s(b.aviso_version, 40), formato_codigo: s(b.formato_codigo, 40), formato_version: s(b.formato_version, 20),
     sede: s(b.sede, 40),
   };
-  if (!["CC", "CE", "PA", "PPT", "TI"].includes(d.tipo_documento) || !/^[A-Za-z0-9]{5,20}$/.test(d.documento) ||
+  if (["CC", "CE", "PA", "PPT", "TI"].indexOf(d.tipo_documento) < 0 || !/^[A-Za-z0-9]{5,20}$/.test(d.documento) ||
       d.nombres.length < 3 || !d.area || !d.persona_visitada || !d.motivo || !d.aviso_version || !d.eps || !d.arl) {
     return json({ error: "Datos incompletos o inválidos" }, 400);
   }
@@ -61,7 +61,8 @@ Deno.serve(async (req) => {
 
   const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(String(b.firma_png ?? ""));
   if (!m || m[1].length > 400_000) return json({ error: "Firma inválida" }, 400);
-  const png = Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0));
+  let png: Uint8Array;
+  try { png = Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0)); } catch { return json({ error: "Firma inválida" }, 400); }
   if (png[0] !== 0x89 || png[1] !== 0x50 || png[2] !== 0x4e || png[3] !== 0x47) return json({ error: "Firma inválida" }, 400);
 
   // Captcha (si está configurado)
@@ -119,14 +120,14 @@ Deno.serve(async (req) => {
   const hash = await sha256(JSON.stringify({ id, ...d, ts: now.toISOString() }) + (await sha256(m[1])));
 
   const up = await sb.storage.from("firmas").upload(path, png, { contentType: "image/png", upsert: false });
-  if (up.error) { console.error(up.error); return json({ error: "No se pudo guardar la firma" }, 500); }
+  if (up.error) { console.error("storage firmas:", up.error.name); return json({ error: "No se pudo guardar la firma" }, 500); }
 
   const ins = await sb.from("visitas").insert({
     id, ...d, empresa: d.empresa || null, eps: d.eps || null, arl: d.arl || null, observaciones: d.observaciones || null,
     firma_path: path, acepta_datos: true, acepta_firma: true, hash_registro: hash, ip: ip || null, user_agent: ua,
   });
   if (ins.error) {
-    console.error(ins.error); await sb.storage.from("firmas").remove([path]);
+    console.error("visitas insert:", ins.error.code); await sb.storage.from("firmas").remove([path]);
     return json({ error: "No se pudo guardar el registro" }, 500);
   }
 
