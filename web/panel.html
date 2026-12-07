@@ -73,6 +73,8 @@ else {
     const res = await Promise.race([sb.auth.getSession(), new Promise(r => setTimeout(() => r("timeout"), 6000))]).catch(() => null);
     if (res === "timeout") { Object.keys(localStorage).filter(k => k.startsWith("sb-")).forEach(k => localStorage.removeItem(k)); $("msg").textContent = "La sesión guardada no respondió y se limpió. Pulse 'Entrar con cuenta Microsoft'."; }
     const session = res && res !== "timeout" && res.data ? res.data.session : null;
+    // Ya se leyó el token de la URL: quitarlo para que no se arrastre a los siguientes intentos.
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
     $("login").classList.toggle("hidden", !!session); $("logout").classList.toggle("hidden", !session); $("refresh").classList.toggle("hidden", !session);
     $("who").textContent = session ? session.user.email : ""; $("tools").hidden = !session;
     if (!session) { $("box").classList.add("hidden"); if (res !== "timeout") $("msg").textContent = "Inicie sesión con su cuenta de la empresa."; return; }
@@ -84,7 +86,8 @@ else {
       <td><input value="${esc(v.carne)}" data-carne="${v.id}" placeholder="N°"></td><td><button data-firma="${esc(v.firma_path)}" data-visita="${v.id}">Ver</button></td>
       <td>${v.hora_salida ? `<span class="in">${fmt(v.hora_salida)}</span>` : `<button class="primary" data-salida="${v.id}">Marcar salida</button>`}</td></tr>`).join("");
   }
-  $("login").onclick = () => sb.auth.signInWithOAuth({ provider: "azure", options: { scopes: "email", redirectTo: location.href } });
+  // Volver a la dirección limpia (sin el token en #): si no, cada intento manda una URL más larga y Microsoft responde "too long".
+  $("login").onclick = () => sb.auth.signInWithOAuth({ provider: "azure", options: { scopes: "email", redirectTo: location.origin + location.pathname } });
   $("logout").onclick = async () => { await sb.auth.signOut(); load(); };
   $("refresh").onclick = load;
   // Exportar a CSV (auditorías / reemplazo del Excel). Neutraliza fórmulas (=,+,-,@) para evitar inyección en Excel.
