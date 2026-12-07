@@ -165,7 +165,7 @@
 
     <div class="row">
       <div><label for="tipo_doc">Tipo</label><select id="tipo_doc" required></select></div>
-      <div><label for="documento">Documento de identificación</label><input id="documento" required maxlength="20" inputmode="numeric" pattern="[A-Za-z0-9]{5,20}"></div>
+      <div><label for="documento">Documento de identificación</label><input id="documento" required maxlength="20" inputmode="text" autocomplete="off" pattern="[A-Za-z0-9]{5,20}"></div>
     </div>
 
     <label for="empresa">Empresa o entidad (si aplica)</label>
@@ -268,6 +268,7 @@ let tsToken = "", tsWidget = null;
 if (C.TURNSTILE_SITEKEY) {
   const s = document.createElement("script"); s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"; s.async = true;
   s.onload = () => { tsWidget = turnstile.render("#turnstile", { sitekey: C.TURNSTILE_SITEKEY, callback: t => tsToken = t, "expired-callback": () => tsToken = "", "error-callback": () => tsToken = "" }); };
+  s.onerror = () => { $("err").textContent = "No se cargó la verificación. Recargue la página e intente de nuevo."; };
   document.head.appendChild(s);
 }
 
@@ -279,6 +280,7 @@ $("f").addEventListener("submit", async ev => {
   if (!SEDE_NOMBRE) return $("err").textContent = "Escanee el código QR de su sede.";
   for (const [id, n] of [["nombres","nombres"],["tipo_doc","tipo de documento"],["documento","documento"]])
     if (!v(id)) return $("err").textContent = `Falta: ${n}.`;
+  if (v("nombres").length < 3) return $("err").textContent = "Escriba los nombres completos (mínimo 3 caracteres).";
   if (!/^[A-Za-z0-9]{5,20}$/.test(v("documento"))) return $("err").textContent = "Documento inválido (5 a 20 letras o números, sin puntos).";
   for (const [id, n] of [["area","área"],["persona","persona visitada"],["motivo","motivo"]])
     if (!v(id)) return $("err").textContent = `Falta: ${n}.`;

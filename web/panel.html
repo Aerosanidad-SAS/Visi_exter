@@ -121,7 +121,13 @@ else {
     // La hora de salida debe fijarla el servidor. Aquí se sigue enviando new Date() (compatible), pero con el trigger de
     // supabase/salida_servidor.sql instalado la base la sobrescribe con now() y también fija salida_registrada_por desde el JWT.
     // Cuando el trigger esté verificado en producción, se puede quitar hora_salida/salida_registrada_por del update (enviar solo un valor marcador).
-    if (s) { const { data: { user } } = await sb.auth.getUser(); const { error } = await sb.from("visitas").update({ hora_salida: new Date().toISOString(), salida_registrada_por: user.email }).eq("id", s); if (error) alert("No se pudo marcar la salida"); load(); }
+    if (s) {
+      const { data: { user }, error: errUser } = await sb.auth.getUser();
+      if (errUser || !user) { alert("Su sesión venció. Vuelva a entrar con su cuenta Microsoft."); return load(); }
+      const { error } = await sb.from("visitas").update({ hora_salida: new Date().toISOString(), salida_registrada_por: user.email }).eq("id", s);
+      if (error) alert("No se pudo marcar la salida");
+      load();
+    }
   });
   $("rows").addEventListener("change", async e => { const id = e.target.dataset.carne; if (id) { const { error } = await sb.from("visitas").update({ carne: e.target.value.trim() || null }).eq("id", id); if (error) alert("No se pudo guardar el carné"); } });
   sb.auth.onAuthStateChange(() => load()); load();
