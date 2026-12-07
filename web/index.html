@@ -181,10 +181,10 @@
     <label for="motivo">Motivo de la visita</label>
     <select id="motivo" required></select>
 
-    <div id="epsarl" class="hidden">
+    <div id="epsarl">
       <div class="row two">
-        <div><label for="eps">EPS</label><input id="eps" maxlength="60"></div>
-        <div><label for="arl">ARL</label><input id="arl" maxlength="60"></div>
+        <div><label for="eps">EPS</label><input id="eps" maxlength="60" required></div>
+        <div><label for="arl">ARL</label><input id="arl" maxlength="60" required></div>
       </div>
     </div>
 
@@ -233,7 +233,6 @@ if ([C.FORMATO_CODIGO, C.FORMATO_VERSION, C.FORMATO_FECHA].includes("PENDIENTE")
 
 const fill = (sel, items, ph) => { sel.innerHTML = `<option value="">${ph}</option>` + items.map(x => `<option>${x}</option>`).join(""); };
 fill($("tipo_doc"), C.TIPOS_DOCUMENTO, "—"); fill($("area"), C.AREAS, "Seleccione"); fill($("motivo"), C.MOTIVOS, "Seleccione");
-$("motivo").addEventListener("change", () => $("epsarl").classList.toggle("hidden", !C.MOTIVOS_PIDEN_EPS_ARL.includes($("motivo").value)));
 
 // --- Firma en canvas ---
 const cv = $("sig"), ctx = cv.getContext("2d");
@@ -287,7 +286,9 @@ $("f").addEventListener("submit", async ev => {
   if (strokes < 5) return $("err").textContent = "Por favor firme en el recuadro.";
   if (!$("acepta_datos").checked || !$("acepta_firma").checked) return $("err").textContent = "Debe aceptar la autorización de datos y la firma.";
   if (C.TURNSTILE_SITEKEY && !tsToken) return $("err").textContent = "Complete la verificación.";
-  const pideEps = C.MOTIVOS_PIDEN_EPS_ARL.includes(v("motivo"));
+  if (!v("eps")) return $("err").textContent = "Falta: EPS.";
+  if (!v("arl")) return $("err").textContent = "Falta: ARL.";
+  const pideEps = true; // EPS y ARL son obligatorias para todos los visitantes
   const body = {
     nombres: v("nombres"), tipo_documento: v("tipo_doc"), documento: v("documento"), empresa: v("empresa"),
     area: v("area"), persona_visitada: v("persona"), motivo: v("motivo"),

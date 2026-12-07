@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
     sede: s(b.sede, 40),
   };
   if (!["CC", "CE", "PA", "PPT", "TI"].includes(d.tipo_documento) || !/^[A-Za-z0-9]{5,20}$/.test(d.documento) ||
-      d.nombres.length < 3 || !d.area || !d.persona_visitada || !d.motivo || !d.aviso_version) {
+      d.nombres.length < 3 || !d.area || !d.persona_visitada || !d.motivo || !d.aviso_version || !d.eps || !d.arl) {
     return json({ error: "Datos incompletos o inválidos" }, 400);
   }
   if (b.acepta_datos !== true || b.acepta_firma !== true) return json({ error: "Falta la autorización de datos o de firma" }, 400);
